@@ -66,6 +66,10 @@
   // Detecta una línea de transición δ(q,x)=(p,y,D)
   var TRANS_RE = /^\s*(?:\u03b4|\u0394|delta|d)\s*\(\s*([^,()]+?)\s*,\s*([^,()]*?)\s*\)\s*(?:=|:|->|\u2192|=>|\u21d2)\s*\(\s*([^,()]+?)\s*,\s*([^,()]*?)\s*,\s*([^,()\s]+?)\s*\)\s*$/i;
 
+  // Variante cuando el símbolo leído/escrito es un paréntesis literal,
+  // por ejemplo δ(q0,()=(q1,(,R) o δ(q0,))=(q1,x,L).
+  var TRANS_PAREN_RE = /^\s*(?:\u03b4|\u0394|delta|d)\s*\(\s*([^,()]+?)\s*,\s*(\(|\))\s*\)\s*(?:=|:|->|\u2192|=>|\u21d2)\s*\(\s*([^,()]+?)\s*,\s*(\(|\)|[^,()\s]+?)\s*,\s*([^,()\s]+?)\s*\)\s*$/i;
+
   /* ---- parser principal ------------------------------------------------ */
 
   function parse(text) {
@@ -110,7 +114,7 @@
       if (/^[-=_*~]{3,}$/.test(line)) continue;
 
       // ¿Es una transición?
-      var tmatch = TRANS_RE.exec(line);
+      var tmatch = TRANS_RE.exec(line) || TRANS_PAREN_RE.exec(line);
       if (tmatch) {
         var from = clean(tmatch[1]);
         var readRaw = tmatch[2];
@@ -142,7 +146,7 @@
       }
 
       // ¿Empieza con δ pero no hizo match? -> error de formato
-      if (/^\s*(?:\u03b4|\u0394|delta|d)\b/i.test(line) && /\(/.test(line)) {
+      if (/^\s*(?:\u03b4|\u0394|delta|d)\s*\(/i.test(line)) {
         err(ln, "No se pudo interpretar la transición: \"" + line + "\". Formato esperado: δ(q,x)=(p,y,D).");
         continue;
       }
